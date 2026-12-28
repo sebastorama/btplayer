@@ -32,6 +32,8 @@ Na janela de vídeo, espaço controla a reprodução e dois cliques alternam a t
 
 Toda importação entra em **AllMusic**, mesmo com outra coleção aberta. Ao abrir uma biblioteca antiga, o player preserva as faixas e os ajustes em AllMusic. Cada coleção tem a própria ordem, enquanto velocidade, afinação e marca de início valem para todas.
 
+- Use ↑ e ↓ para percorrer as faixas visíveis sem interromper o áudio. Enter toca a faixa destacada. No seletor de coleções, ↑ e ↓ navegam pela lista, Enter abre a coleção e Esc cancela.
+- No menu do botão direito de uma faixa, use ↑ e ↓ para escolher uma coleção e Enter para incluir ou remover as faixas selecionadas.
 - Use o **+** ao lado do seletor ou Ctrl+Shift+N para criar uma coleção. No macOS, use Cmd no lugar de Ctrl.
 - Clique com o botão direito em uma faixa e marque as coleções. **New Collection** já inclui as faixas selecionadas. Você também pode arrastar faixas até o seletor e soltá-las sobre uma coleção.
 - Use Ctrl+clique para adicionar ou remover faixas da seleção, Shift+clique para selecionar um intervalo e Ctrl+A para selecionar as faixas visíveis. Um traço na caixa indica que apenas parte da seleção pertence à coleção. Clique para incluir todas. Esc fecha o menu ou limpa a seleção.

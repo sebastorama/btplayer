@@ -17,7 +17,7 @@ use std::{cell::Cell, rc::Rc, sync::mpsc::Sender};
 use crate::view::{Action, State};
 use collection_actions::Menu;
 use controls::{Knob, Waveform, clock};
-use selection::Selection;
+use selection::{Direction, Selection};
 
 const TEXT: u32 = 0xc0caf5;
 const SECONDARY: u32 = 0xa9b1d6;
@@ -112,6 +112,8 @@ struct TrackDrag {
 
 pub struct PlayerView {
     menu: Option<Menu>,
+    collection_cursor: Option<usize>,
+    collection_scroll: gpui::ScrollHandle,
     selection: Selection,
     pub state: State,
     actions: Sender<Action>,
@@ -130,6 +132,8 @@ impl PlayerView {
         Self {
             state: State::default(),
             menu: None,
+            collection_cursor: None,
+            collection_scroll: gpui::ScrollHandle::new(),
             selection: Selection::default(),
             actions,
             focus: cx.focus_handle(),
@@ -190,6 +194,17 @@ impl PlayerView {
             self.selection.replace(&self.visible_tracks());
             cx.notify();
             return;
+        }
+        if self.sidebar_open && !shortcut && !key.modifiers.shift && !key.modifiers.alt {
+            match name {
+                "up" => return self.move_selection(Direction::Up, cx),
+                "down" => return self.move_selection(Direction::Down, cx),
+                "enter" if !self.searching && !event.is_held => {
+                    self.activate_selection(cx);
+                    return;
+                }
+                _ => {}
+            }
         }
         if self.searching {
             match name {

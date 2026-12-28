@@ -31,8 +31,88 @@ impl PlayerView {
     pub(super) fn show_menu(&mut self, menu: Menu, cx: &mut Context<Self>) {
         self.sidebar_open = true;
         self.searching = false;
+        self.collection_scroll = gpui::ScrollHandle::new();
+        self.collection_cursor = None;
+        if matches!(menu, Menu::Collections) {
+            self.collection_cursor = self.state.active_collection;
+            if let Some(index) = self.collection_cursor {
+                self.collection_scroll.scroll_to_item(index);
+            }
+        }
         self.menu = Some(menu);
         cx.notify();
+    }
+
+    pub(super) fn move_selection(&mut self, direction: Direction, cx: &mut Context<Self>) {
+        let collection_count = self.state.collections.len();
+        match self.menu {
+            None => {
+                let visible = self.visible_tracks();
+                let Some(row) = self
+                    .selection
+                    .move_row(&visible, self.state.selected, direction)
+                else {
+                    return;
+                };
+                self.searching = false;
+                self.scroll
+                    .scroll_to_item(row, gpui::ScrollStrategy::Nearest);
+                cx.notify();
+                return;
+            }
+            Some(Menu::Collections) => {
+                // None represents AllMusic, pinned above the first collection.
+                self.collection_cursor = match direction {
+                    Direction::Up => self
+                        .collection_cursor
+                        .and_then(|index| index.checked_sub(1)),
+                    Direction::Down => direction.next_row(self.collection_cursor, collection_count),
+                };
+            }
+            Some(Menu::Tracks { .. }) => {
+                self.collection_cursor =
+                    direction.next_row(self.collection_cursor, collection_count);
+            }
+            _ => return,
+        }
+        if let Some(index) = self.collection_cursor {
+            self.collection_scroll.scroll_to_item(index);
+        }
+        cx.notify();
+    }
+
+    pub(super) fn activate_selection(&mut self, cx: &mut Context<Self>) {
+        match &self.menu {
+            None => {
+                let selected = self
+                    .selection
+                    .selected(&self.visible_tracks(), self.state.selected);
+                if let [index] = selected.as_slice() {
+                    self.selection = Selection::default();
+                    self.dispatch(Action::Select(*index, true));
+                    cx.notify();
+                }
+            }
+            Some(Menu::Collections) => self.switch_collection(self.collection_cursor, cx),
+            Some(Menu::Tracks { tracks, .. }) => {
+                if let Some(index) = self.collection_cursor {
+                    self.toggle_membership(index, tracks);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn toggle_membership(&self, index: usize, tracks: &[usize]) {
+        let Some(collection) = self.state.collections.get(index) else {
+            return;
+        };
+        let status = menus::membership(&collection.tracks, tracks);
+        self.dispatch(Action::SetMembership(
+            index,
+            tracks.to_vec(),
+            status.include_on_click(),
+        ));
     }
 
     pub(super) fn close_menu(&mut self, cx: &mut Context<Self>) {

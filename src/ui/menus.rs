@@ -63,10 +63,10 @@ fn menu_row() -> Div {
         .hover(|style| style.bg(rgb(0x343b58)))
 }
 
-fn collection_row(name: &str, count: usize, active: bool) -> Div {
+fn collection_row(name: &str, count: usize, active: bool, highlighted: bool) -> Div {
     let color = if active { CYAN } else { TEXT };
     menu_row()
-        .when(active, |row| row.bg(rgb(0x283457)))
+        .when(highlighted, |row| row.bg(rgb(0x283457)))
         .child(bold(name, 15., color).flex_1().min_w_0().truncate())
         .child(label(count.to_string(), 13., SECONDARY))
 }
@@ -98,11 +98,13 @@ impl PlayerView {
             "AllMusic",
             self.state.tracks.len(),
             self.state.active_collection.is_none(),
+            self.collection_cursor.is_none(),
         )
         .id("all-music")
         .on_click(cx.listener(|this, _, _, cx| this.switch_collection(None, cx)));
         let mut list = column()
             .id("collections")
+            .track_scroll(&self.collection_scroll)
             .h(px(list_height))
             .overflow_y_scroll();
         for (index, collection) in self.state.collections.iter().enumerate() {
@@ -111,29 +113,33 @@ impl PlayerView {
                 index,
                 name: collection.name.clone(),
             };
-            let item = collection_row(&collection.name, collection.tracks.len(), active)
-                .id(("collection", index))
-                .on_click(
-                    cx.listener(move |this, _, _, cx| this.switch_collection(Some(index), cx)),
-                )
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, _, _, cx| {
-                        this.show_menu(Menu::ManageCollection(index), cx);
-                    }),
-                )
-                .on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone()))
-                .drag_over::<CollectionDrag>(|style, _, _, _| style.bg(rgb(0x414868)))
-                .on_drop(cx.listener(move |this, drag: &CollectionDrag, _, _| {
-                    if drag.index != index {
-                        this.dispatch(Action::MoveCollection(drag.index, index));
-                    }
-                }))
-                .drag_over::<TrackDrag>(|style, _, _, _| style.bg(rgb(0x365469)))
-                .on_drop(cx.listener(move |this, drag: &TrackDrag, _, cx| {
-                    this.dispatch(Action::SetMembership(index, drag.tracks.to_vec(), true));
-                    this.close_menu(cx);
-                }));
+            let highlighted = self.collection_cursor == Some(index);
+            let item = collection_row(
+                &collection.name,
+                collection.tracks.len(),
+                active,
+                highlighted,
+            )
+            .id(("collection", index))
+            .on_click(cx.listener(move |this, _, _, cx| this.switch_collection(Some(index), cx)))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, _, cx| {
+                    this.show_menu(Menu::ManageCollection(index), cx);
+                }),
+            )
+            .on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone()))
+            .drag_over::<CollectionDrag>(|style, _, _, _| style.bg(rgb(0x414868)))
+            .on_drop(cx.listener(move |this, drag: &CollectionDrag, _, _| {
+                if drag.index != index {
+                    this.dispatch(Action::MoveCollection(drag.index, index));
+                }
+            }))
+            .drag_over::<TrackDrag>(|style, _, _, _| style.bg(rgb(0x365469)))
+            .on_drop(cx.listener(move |this, drag: &TrackDrag, _, cx| {
+                this.dispatch(Action::SetMembership(index, drag.tracks.to_vec(), true));
+                this.close_menu(cx);
+            }));
             list = list.child(item);
         }
         column()
@@ -157,6 +163,7 @@ impl PlayerView {
         let selection = Rc::new(tracks.to_vec());
         let mut list = column()
             .id("memberships")
+            .track_scroll(&self.collection_scroll)
             .h(px(list_height))
             .overflow_y_scroll();
         for (index, collection) in self.state.collections.iter().enumerate() {
@@ -164,6 +171,9 @@ impl PlayerView {
             let selected = Rc::clone(&selection);
             let item = menu_row()
                 .id(("membership", index))
+                .when(self.collection_cursor == Some(index), |row| {
+                    row.bg(rgb(0x283457))
+                })
                 .child(checkbox(status))
                 .child(
                     label(&collection.name, 15., TEXT)
@@ -172,11 +182,7 @@ impl PlayerView {
                         .truncate(),
                 )
                 .on_click(cx.listener(move |this, _, _, _| {
-                    this.dispatch(Action::SetMembership(
-                        index,
-                        selected.to_vec(),
-                        status.include_on_click(),
-                    ));
+                    this.toggle_membership(index, &selected);
                 }));
             list = list.child(item);
         }

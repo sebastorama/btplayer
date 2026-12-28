@@ -32,11 +32,34 @@ xdotool type --delay 80 Solos
 xdotool key Return
 expect_saved '.collections[0] == {"name":"Solos","tracks":[1,2]} and .selected == 0'
 
-# Open the new collection and remove both tracks from it while keeping them in AllMusic.
+# Browsing collections leaves the current collection unchanged until Enter.
+click 1000 30
+xdotool key Down Escape
+expect_saved '.active_collection == null'
+click 1000 30
+xdotool key Down Down Return
+expect_saved '.active_collection == 0'
+
+# The loaded track is outside Solos, so Down starts at the first row without changing playback until Enter.
+xdotool key Down Down Up sleep .3
+expect_saved '.selected == 0'
+xdotool key Return
+expect_saved '.selected == 1'
+xdotool key ctrl+a sleep .3 key Delete
+expect_saved '.collections[0].tracks == [] and (.tracks | length) == 3 and .selected == 1'
+
+click 1000 30
+xdotool key Up Return
+expect_saved '.active_collection == null'
+xdotool key ctrl+f sleep .3 type --delay 80 Solo
+xdotool key Down Return
+expect_saved '.selected == 2'
+click 1000 160 3
+xdotool key Down Return
+expect_saved '.collections[0].tracks == [2]'
+xdotool key Escape
 click 1000 30
 click 1000 114
-expect_saved '.active_collection == 0'
-xdotool key ctrl+a sleep .3 key Delete
-expect_saved '.collections[0].tracks == [] and (.tracks | length) == 3 and .selected == 0'
-echo "Filtered selection, collection creation and removal passed."
+expect_saved '.active_collection == 0 and .selected == 2'
+echo "Filtered selection, keyboard navigation and collection membership passed."
 TEST
