@@ -44,6 +44,7 @@ fn main() -> anyhow::Result<()> {
         let view_actions = actions.clone();
         let pending_window = cx.open_window(
             WindowOptions {
+                app_id: Some("btplayer".into()),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(900.), px(545.))),
                 ..Default::default()

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#b4f9f8"/>
+      <stop offset=".35" stop-color="#7dcfff"/>
+      <stop offset=".72" stop-color="#7aa2f7"/>
+      <stop offset="1" stop-color="#9d7cd8"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0.35" y2="1">
+      <stop stop-color="#344675"/>
+      <stop offset=".55" stop-color="#1f2646"/>
+      <stop offset="1" stop-color="#16161e"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#7dcfff"/>
+      <stop offset=".5" stop-color="#c0caf5"/>
+      <stop offset="1" stop-color="#bb9af7"/>
+    </linearGradient>
+    <path id="pick" d="M64 5C30 5 6 17 6 42c0 26 34 78 58 78s58-52 58-78C122 17 98 5 64 5Z"/>
+  </defs>
+  <use xlink:href="#pick" y="4" fill="#493779"/>
+  <use xlink:href="#pick" fill="url(#rim)"/>
+  <use xlink:href="#pick" transform="translate(8 7) scale(.875)" fill="url(#face)"/>
+  <path d="M31 51v8m11-17v26m11-37v48m11-37v26m11-21v16m11-24v32m11-20v8"
+        fill="none" stroke="url(#wave)" stroke-width="6.5" stroke-linecap="round"/>
+</svg>
