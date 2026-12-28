@@ -1,0 +1,33 @@
+#!/bin/sh
+# Print the local path to the pinned Bungee Basic library.
+set -eu
+version=2.4.43
+digest=e59005274626f29576eaf445c0458cf5d2e08148328ca72aad65fb1092f8a947
+case "$(uname -s)-$(uname -m)" in
+    Linux-aarch64|Linux-x86_64) member="linux-$(uname -m)/libbungee.so" ;;
+    Darwin-arm64|Darwin-x86_64) member="apple-mac/bungee.framework/Versions/$version/bungee" ;;
+    *) echo "Unsupported Bungee platform" >&2; exit 1 ;;
+esac
+
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/btplayer/bungee/$version"
+library="$cache/$member"
+if [ ! -s "$library" ]; then
+    mkdir -p "$cache"
+    staging=$(mktemp -d "$cache/download.XXXXXXXX")
+    trap 'rm -rf "$staging"' EXIT
+    url="https://github.com/bungee-audio-stretch/bungee/releases/download/v$version/bungee-v$version.tgz"
+    curl -fsSL "$url" -o "$staging/bungee.tgz"
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum "$staging/bungee.tgz")
+    else
+        actual=$(shasum -a 256 "$staging/bungee.tgz")
+    fi
+    if [ "${actual%% *}" != "$digest" ]; then
+        echo "The Bungee archive did not match the expected SHA-256 checksum." >&2
+        exit 1
+    fi
+    tar -xzf "$staging/bungee.tgz" -C "$staging" "$member"
+    mkdir -p "$(dirname "$library")"
+    mv "$staging/$member" "$library"
+fi
+printf '%s\n' "$library"

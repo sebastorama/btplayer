@@ -1,0 +1,30 @@
+[package]
+name = "btplayer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[features]
+default = ["desktop"]
+desktop = ["audio", "dep:gpui", "dep:gpui_platform"]
+audio = ["dep:cpal", "dep:libloading"]
+
+[[bin]]
+name = "btplayer"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[dependencies]
+anyhow = "1"
+cpal = { version = "0.16", optional = true }
+dirs = "6"
+gpui = { version = "=0.3.0", optional = true }
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"], optional = true }
+hound = "3.5"
+libloading = { version = "0.8", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+
+[profile.dev]
+debug = 0
